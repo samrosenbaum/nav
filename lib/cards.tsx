@@ -44,6 +44,7 @@ export function LaunchCard({ launch, index, week }: { launch: Launch; index: num
         <CardText style="bold">⚠️ Not public yet. Do not share with prospects.</CardText>
       ) : null}
       <CardText>{`**What it is:** ${launch.plainEnglish}\n_Think of it like:_ ${launch.analogy}`}</CardText>
+      {launch.technicalValue ? <CardText>{`**Technical value:** ${launch.technicalValue}`}</CardText> : null}
       <CardText>{`**The pain it solves:** ${launch.problemItSolves}`}</CardText>
       <CardText>{`**Why customers care:**\n${launch.valueProps.map((v) => `• ${v}`).join("\n")}`}</CardText>
       <CardText>{`**🗣 Say this:** "${launch.talkTrack}"`}</CardText>

@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    { "path": "/api/cron/scan-launches", "schedule": "0 22 * * 5" },
+    { "path": "/api/pull-from-v", "schedule": "30 17 * * 5" },
     { "path": "/api/cron/send-digest", "schedule": "0 14 * * 1" },
     { "path": "/api/cron/streak-reminder", "schedule": "0 17 * * 4" }
   ]

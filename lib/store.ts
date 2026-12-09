@@ -54,3 +54,13 @@ export async function getSentAt(week: string): Promise<string | null> {
 export async function getCoveredLaunches(): Promise<string[]> {
   return (await db()).sMembers(k.covered);
 }
+
+// ---------- V feed ----------
+
+/** ts of the last V digest we ingested, so the Friday pull is idempotent. */
+export async function getLastVDigestTs(): Promise<string | null> {
+  return (await db()).get("nav:v-feed:last-ts");
+}
+export async function setLastVDigestTs(ts: string) {
+  await (await db()).set("nav:v-feed:last-ts", ts);
+}

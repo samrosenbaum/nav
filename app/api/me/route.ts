@@ -2,6 +2,8 @@ import { getDigest, getSentAt } from "@/lib/store";
 import { getAnswers, getDisplayNames, getLeaderboard, getProfile, setDisplayName } from "@/lib/game";
 import { webUserId } from "@/lib/web-user";
 import { weekId } from "@/lib/config";
+import { after } from "next/server";
+import { hasNewRepoDigest, syncFromV } from "@/lib/v-sync";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,10 @@ export async function GET(request: Request) {
   if (!name) return Response.json({ error: "name required" }, { status: 400 });
   const userId = webUserId(name);
   await setDisplayName(userId, name);
+
+  // V committed a new digest and Vercel redeployed: build it in the background.
+  const syncing = await hasNewRepoDigest().catch(() => false);
+  if (syncing) after(() => syncFromV().catch((e) => console.error("[nav] V sync failed", e)));
 
   const digest = await getDigest();
   const week = digest?.weekId ?? weekId();
@@ -25,6 +31,7 @@ export async function GET(request: Request) {
 
   return Response.json({
     userId,
+    syncing,
     profile,
     answers,
     sentAt: digest ? await getSentAt(week) : null,

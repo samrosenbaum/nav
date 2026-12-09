@@ -17,7 +17,19 @@ A weekly launch-enablement agent for Vercel sales. Every Friday, NAV scans Verce
   Thu 17:00 UTC ─► /api/cron/streak-reminder  ("🔥 your 3-week streak is on the line")
 ```
 
-## Fast path: feed it from the V agent (web app MVP)
+## V integration: V commits the digest, NAV gamifies it
+
+V's weekly "new Vercel ships" workflow runs Fridays at 9am PT. Ask V to also commit its output to this repo as `content/digests/YYYY-MM-DD.md`.
+
+1. V commits the file, and Vercel redeploys.
+2. The first app visit after that, or the Friday 17:30 UTC cron on `/api/pull-from-v`, turns it into launch cards, talk tracks, field notes and the quiz.
+3. Reps learn it, take the quiz, keep their 🔥 streak and spend points on swag.
+
+V can only write to repos in Vercel GitHub orgs (e.g. `vercel-internal-playground`), so this repo has to live there. There's also a backup: with `SLACK_USER_TOKEN` and `V_DIGEST_CHANNEL_ID` set, NAV reads V's Slack post directly.
+
+The digest includes account identifiers and deal details, so turn on **Vercel Authentication** under the project's Deployment Protection settings before sharing the URL.
+
+## Fast path: paste or POST launch data
 
 If the V agent already pulls launches, skip the Slack and Notion research and just send NAV the agent's output:
 

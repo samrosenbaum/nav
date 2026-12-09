@@ -9,6 +9,7 @@ type PublicQuestion = { question: string; options: string[]; launchName: string 
 type Row = { name: string; score: number; me: boolean };
 type State = {
   userId: string;
+  syncing?: boolean;
   profile: Profile;
   answers: Record<string, boolean>;
   digest: null | {
@@ -16,6 +17,7 @@ type State = {
     headline: string;
     tldr: string[];
     launches: Launch[];
+    fieldNotes?: { headline: string; detail: string; url: string }[];
     upcoming?: { name: string; expectedDate: string; stage: string; tier: string; oneLiner: string; whyReps: string; url: string }[];
     quiz: PublicQuestion[];
   };
@@ -42,6 +44,12 @@ export function NavApp() {
     if (res.ok) setState(await res.json());
   }, [name]);
   useEffect(() => void load(), [load]);
+  // While a new V digest is being built, poll until it lands.
+  useEffect(() => {
+    if (!state?.syncing) return;
+    const t = setTimeout(() => void load(), 8000);
+    return () => clearTimeout(t);
+  }, [state, load]);
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -87,6 +95,9 @@ export function NavApp() {
       </div>
 
       <div className="wrap">
+        {state?.syncing ? (
+          <div className="card" style={{ borderColor: "var(--blue)" }}>⚡ New launches from V just landed. Building this week's lessons and quiz…</div>
+        ) : null}
         {p?.streakAtRisk && !quizDone ? (
           <div className="card" style={{ borderColor: "#ff9600", background: "rgba(255,150,0,.08)" }}>
             <strong>🔥 Your {p.streak}-week streak is on the line!</strong> Finish this week's quiz to keep it.
@@ -170,6 +181,7 @@ function Learn({ digest, onQuiz, quizDone }: { digest: NonNullable<State["digest
           <h2 style={{ marginTop: 10 }}>{l.name}</h2>
           <p>{l.plainEnglish}</p>
           <p className="muted"><em>Think of it like:</em> {l.analogy}</p>
+          {l.technicalValue ? (<><h3>⚙️ Technical value</h3><p>{l.technicalValue}</p></>) : null}
           <h3>The pain it solves</h3>
           <p>{l.problemItSolves}</p>
           <h3>Why customers care</h3>
@@ -192,6 +204,20 @@ function Learn({ digest, onQuiz, quizDone }: { digest: NonNullable<State["digest
           </details>
         </div>
       ))}
+
+      {digest.fieldNotes?.length ? (
+        <div className="card" style={{ borderColor: "#58cc02" }}>
+          <h2>💪 What's working in the field</h2>
+          <p className="muted">Wins and plays from Majors and Commercial this week.</p>
+          {digest.fieldNotes.map((f) => (
+            <p key={f.headline}>
+              <strong>{f.headline}</strong>
+              <br />
+              {f.detail} {f.url ? <a href={f.url} target="_blank">Slack thread →</a> : null}
+            </p>
+          ))}
+        </div>
+      ) : null}
 
       {digest.upcoming?.length ? (
         <div className="card" style={{ borderStyle: "dashed" }}>

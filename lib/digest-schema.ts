@@ -17,6 +17,10 @@ export const launchSchema = z.object({
     .string()
     .describe("1-2 sentences, zero jargon. What is it? Explain like the listener is smart but not technical."),
   analogy: z.string().describe("A short real-world analogy that makes it click"),
+  technicalValue: z
+    .string()
+    .default("")
+    .describe("How it works and what it changes for developers or platform teams, in 1-3 sentences"),
   problemItSolves: z.string().describe("The customer pain, in the customer's words"),
   whoCares: z
     .array(z.enum(["CTO", "VP Engineering", "CISO / Security", "Platform / DevOps", "Frontend lead", "Product leader", "CFO / Procurement", "AI / ML lead"]))
@@ -67,6 +71,16 @@ export const digestSchema = z.object({
     )
     .max(6)
     .describe("Tier 1-2 launches coming soon. INTERNAL heads-up only, never to be pitched as available."),
+  fieldNotes: z
+    .array(
+      z.object({
+        headline: z.string().describe("e.g. 'AI Gateway is the enterprise way in'"),
+        detail: z.string().describe("What worked and why. Keep account identifiers exactly as in the source (team_..., SFDC id, domain); never an account by name alone."),
+        url: z.string().describe("Slack link from the source, or empty"),
+      }),
+    )
+    .default([])
+    .describe("What's working in the field: wins, plays, competitive takeaways from Majors/Commercial"),
   quiz: z.array(quizQuestionSchema).min(3).max(5),
 });
 
