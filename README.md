@@ -1,15 +1,15 @@
 # NAV: New At Vercel
 
-A weekly launch-enablement agent for Vercel sales. Every Monday, NAV scans Vercel's Slack launch channels and Notion launch trackers, works out what shipped, and DMs each rep a briefing they can use with a prospect the same day. It covers what each launch is in plain English, why a customer cares, a talk track, discovery questions, objections, and what *not* to say. A quiz with points, streaks and a leaderboard comes with it.
+A weekly launch-enablement agent for Vercel sales. Every Friday, NAV scans Vercel's Slack launch channels and Notion launch trackers and works out what shipped that week. On Monday morning it DMs each rep a briefing they can use with a prospect that day. It covers what each launch is in plain English, why a customer cares, a talk track, discovery questions, objections, and what *not* to say. A quiz with points, streaks and a leaderboard comes with it.
 
 ```
-            ┌──────────── Vercel Cron (Mon 16:00 UTC) ────────────┐
-            ▼                                                      │
- /api/cron/weekly-digest ──► digestAgent (AI SDK ToolLoopAgent, AI Gateway)
+  Fri 22:00 UTC ─► /api/cron/scan-launches ──► digestAgent (AI SDK ToolLoopAgent, AI Gateway)
                                 │  tools: listRecentSlackLaunchPosts, readSlackThread,
                                 │         searchSlack, listRecentNotionLaunchPages, readNotionPage
                                 ▼
                      structured Digest (zod) ──► Redis (digest, covered launches)
+                                                          │
+  Mon 14:00 UTC ─► /api/cron/send-digest ◄────────────────┘
                                 ▼
                  Chat SDK → Slack DMs to @sales group (+ optional #channel)
                                 ▼
@@ -48,7 +48,8 @@ Guardrails written into the prompt and schema:
 | `lib/bot.ts` | Chat SDK Slack bot: delivery, quiz flow, deep dives, `/nav`, DM and @mention Q&A |
 | `lib/cards.tsx` | Slack cards (Chat SDK JSX → Block Kit). Call them as functions, e.g. `LaunchCard({...})` |
 | `lib/store.ts` | Redis: digests, quiz answers, points, streaks, leaderboards |
-| `app/api/cron/weekly-digest` | Cron entry point (`?dryRun=1`, `?to=U123` for testing) |
+| `app/api/cron/scan-launches` | Friday cron: research and store the digest (`?dryRun=1` returns JSON without storing) |
+| `app/api/cron/send-digest` | Monday cron: DM the stored digest to reps (`?to=U123` tests on one person, `?force=1` re-sends) |
 | `app/api/webhooks/slack` | Slack events, interactivity and slash command |
 | `app/page.tsx` | Simple web view of the latest digest |
 | `slack-manifest.yaml` | Slack app manifest (scopes, events, `/nav`) |
@@ -67,9 +68,14 @@ Guardrails written into the prompt and schema:
    npm run preview-digest   # local: prints the digest JSON, stores and sends nothing
    ```
    ```bash
-   curl -H "Authorization: Bearer $CRON_SECRET" "https://YOUR-APP.vercel.app/api/cron/weekly-digest?to=UYOURID"
+   curl -H "Authorization: Bearer $CRON_SECRET" "https://YOUR-APP.vercel.app/api/cron/scan-launches"
    ```
-   The second command sends the digest only to you.
+   ```bash
+   curl -H "Authorization: Bearer $CRON_SECRET" "https://YOUR-APP.vercel.app/api/cron/send-digest?to=UYOURID"
+   ```
+   The second command runs a real scan and stores the result. The third sends the stored digest only to you.
+
+**Schedule:** the scan runs Fridays at 22:00 UTC (2pm PT), so it includes Friday launches. The send runs Mondays at 14:00 UTC (6am PT / 9am ET / 2pm UK). Change both in `vercel.json`. The Monday job sends each digest only once. It also won't send a digest more than 6 days old, so if Friday's scan fails, reps don't get last week's digest again.
 
 The model is set by `NAV_MODEL`, default `anthropic/claude-opus-5.5` through AI Gateway. Check the ID against `https://ai-gateway.vercel.sh/v1/models` before deploying.
 

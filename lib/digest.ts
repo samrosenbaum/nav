@@ -10,6 +10,7 @@ export async function generateWeeklyDigest(opts: { persist?: boolean } = {}): Pr
 
   const { output } = await digestAgent.generate({
     prompt: `Build this week's "New At Vercel" sales digest covering launches since ${since} (last ${config.lookbackDays} days).
+It is scanned on Friday and delivered to reps on Monday morning, so write it to read as "last week at Vercel".
 Already covered in previous digests (only include again if there is a material update such as beta -> GA, and say so): ${
       covered.length ? covered.join("; ") : "none"
     }.`,

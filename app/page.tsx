@@ -9,7 +9,7 @@ export default async function Home() {
     <main style={{ maxWidth: 760, margin: "48px auto", padding: "0 20px", lineHeight: 1.5 }}>
       <h1>🚀 New At Vercel</h1>
       {!digest ? (
-        <p>No digest yet. Trigger the cron route or wait for Monday.</p>
+        <p>No digest yet. The scan runs Friday; reps get it Monday morning.</p>
       ) : (
         <>
           <p>

@@ -19,6 +19,7 @@ async function db() {
 const k = {
   digest: (week: string) => `nav:digest:${week}`,
   latest: "nav:digest:latest",
+  sentAt: (week: string) => `nav:digest:${week}:sent-at`,
   covered: "nav:covered-launches",
   answers: (week: string, user: string) => `nav:answers:${week}:${user}`,
   weekBoard: (week: string) => `nav:leaderboard:${week}`,
@@ -42,6 +43,14 @@ export async function getDigest(week?: string): Promise<StoredDigest | null> {
   if (!id) return null;
   const raw = await r.get(k.digest(id));
   return raw ? (JSON.parse(raw) as StoredDigest) : null;
+}
+
+export async function markSent(week: string) {
+  await (await db()).set(k.sentAt(week), new Date().toISOString());
+}
+
+export async function getSentAt(week: string): Promise<string | null> {
+  return (await db()).get(k.sentAt(week));
 }
 
 /** Launch names already covered in earlier digests, so the agent doesn't repeat itself. */

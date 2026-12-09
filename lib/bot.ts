@@ -123,7 +123,7 @@ bot.onSlashCommand("/nav", async (event) => {
   const dm = await bot.openDM(event.user);
 
   if (!digest && text !== "leaderboard") {
-    await event.channel.postEphemeral(event.user, "No digest yet. The first one lands Monday morning.", {
+    await event.channel.postEphemeral(event.user, "No digest yet. The first one lands Monday morning (scanned Friday).", {
       fallbackToDM: true,
     });
     return;
