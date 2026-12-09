@@ -1,0 +1,47 @@
+# Create the app at https://api.slack.com/apps -> "From a manifest".
+# Replace https://YOUR-DEPLOYMENT.vercel.app with your production URL.
+display_information:
+  name: NAV
+  description: New At Vercel. Weekly launch briefings, talk tracks and quizzes for sales.
+  background_color: "#000000"
+features:
+  app_home:
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+  bot_user:
+    display_name: NAV
+    always_online: true
+  slash_commands:
+    - command: /nav
+      url: https://YOUR-DEPLOYMENT.vercel.app/api/webhooks/slack
+      description: "Latest launches, quiz, leaderboard, or ask a question"
+      usage_hint: "[latest | quiz | leaderboard | your question]"
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - channels:history     # read launch channels
+      - channels:read
+      - groups:history       # private launch channels (invite the bot)
+      - groups:read
+      - chat:write
+      - commands
+      - im:history
+      - im:read
+      - im:write             # weekly DMs
+      - users:read
+      - usergroups:read      # resolve @sales user group
+    user:
+      - search:read          # optional: workspace-wide search via SLACK_USER_TOKEN
+settings:
+  event_subscriptions:
+    request_url: https://YOUR-DEPLOYMENT.vercel.app/api/webhooks/slack
+    bot_events:
+      - app_mention
+      - message.im
+      - message.channels
+  interactivity:
+    is_enabled: true
+    request_url: https://YOUR-DEPLOYMENT.vercel.app/api/webhooks/slack
+  org_deploy_enabled: false
+  socket_mode_enabled: false

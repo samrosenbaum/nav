@@ -1,0 +1,33 @@
+{
+  "name": "nav",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NAV (New At Vercel): a weekly launch-enablement agent for Vercel sales reps",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "preview-digest": "tsx --env-file=.env.local scripts/preview-digest.ts"
+  },
+  "dependencies": {
+    "@chat-adapter/slack": "^4.47.0",
+    "@chat-adapter/state-redis": "^4.47.0",
+    "@notionhq/client": "^5.34.0",
+    "@slack/web-api": "^8.7.0",
+    "ai": "^7.1.3",
+    "chat": "^4.47.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "redis": "^5.12.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
