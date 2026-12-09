@@ -218,6 +218,22 @@ export async function getProfile(userId: string, currentWeek?: string): Promise<
   };
 }
 
+/** Display names for web users (Slack users render as <@id>). */
+export async function setDisplayName(userId: string, name: string) {
+  await (await db()).hSet("nav:names", userId, name.slice(0, 60));
+}
+export async function getDisplayNames(userIds: string[]): Promise<Record<string, string>> {
+  if (!userIds.length) return {};
+  const names = await (await db()).hmGet("nav:names", userIds);
+  return Object.fromEntries(userIds.map((id, i) => [id, names[i] ?? id]));
+}
+
+/** Which question indexes a user has answered this week, and whether each was right. */
+export async function getAnswers(week: string, userId: string): Promise<Record<string, boolean>> {
+  const a = await (await db()).hGetAll(k.answers(week, userId));
+  return Object.fromEntries(Object.entries(a).map(([q, v]) => [q, v === "1"]));
+}
+
 export async function hasCompleted(week: string, userId: string) {
   return (await (await db()).exists(k.completed(week, userId))) === 1;
 }

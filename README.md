@@ -17,6 +17,20 @@ A weekly launch-enablement agent for Vercel sales. Every Friday, NAV scans Verce
   Thu 17:00 UTC ─► /api/cron/streak-reminder  ("🔥 your 3-week streak is on the line")
 ```
 
+## Fast path: feed it from the V agent (web app MVP)
+
+If the V agent already pulls launches, skip the Slack and Notion research and just send NAV the agent's output:
+
+- **Paste** it at `/admin` (any format: markdown, JSON or a Slack message), or
+- **POST** it from the V agent:
+  ```bash
+  curl -X POST https://YOUR-APP.vercel.app/api/ingest -H "Authorization: Bearer $NAV_INGEST_SECRET" --data-binary @launches.md
+  ```
+
+NAV turns it into explainers, talk tracks and a quiz in one model call. Reps then use the web app at `/`, which has Learn, a Duolingo-style quiz, streaks, the swag store, leaderboards and a profile page. It only needs `REDIS_URL` and AI Gateway: no Slack app and no Notion integration.
+
+Reps sign in by typing a name. That's an honor system, fine for a demo; put Vercel SSO in front before a real rollout.
+
 ## What a rep gets
 
 1. **Header card**: the week's headline and a 20-second TL;DR.
