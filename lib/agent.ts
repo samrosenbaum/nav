@@ -37,6 +37,12 @@ export const researchTools = {
     }),
     execute: (input) => notion.listRecentLaunchPages(input),
   }),
+  listLaunchCalendar: tool({
+    description:
+      "Query Vercel's company Launch Calendar (Notion 'Launches' database) by Launch Date. The best structured source of what shipped and what's coming. Dates are YYYY-MM-DD.",
+    inputSchema: z.object({ from: z.string(), to: z.string() }),
+    execute: (input) => notion.listLaunchCalendar(input),
+  }),
   readNotionPage: tool({
     description: "Read a Notion page as markdown (launch brief, PRD, positioning doc, FAQ).",
     inputSchema: z.object({ pageId: z.string() }),
@@ -58,13 +64,22 @@ export const digestAgent = new ToolLoopAgent({
 Every week, Vercel ships major launches and features (e.g. new backend/compute primitives, egress firewall, secure perimeters, new security protocols, AI tooling).
 Your job: find what shipped or was announced recently, understand it deeply, and translate it into material an account executive can use with a prospect tomorrow.
 
+How Vercel tracks launches:
+- The Launch Calendar (listLaunchCalendar) is the source of truth. Key fields: "Shipped" (checkbox), "Launch Date" + "Date Confidence",
+  "Launch Phase" (GA, Phased Rollout, Public/Private/Limited Beta, Alpha), "Tier" (Tier 1 = biggest launch), "Plans" (Hobby/Pro/Ent),
+  "Rollout Gate" (default on vs opt-in vs invited customers), "User Problem", "User Workaround", "Description (1-Line)", "Changelog Link", "Blog Post Link".
+- The Launch Calendar itself is internal and company-confidential. A launch is "public" only if it shipped AND is GA/Phased Rollout/Public Beta
+  or has a Changelog/Blog link. Private/Limited Beta, Alpha, "invited customers only" and unshipped items are "internal_only" or "unclear".
+- #launch-calendar-updates has a bot post for every date or field change; "Won't ship" or slipped dates matter.
+
 Process:
-1. Call listRecentSlackLaunchPosts and listRecentNotionLaunchPages to build a candidate list.
+1. Call listLaunchCalendar for the lookback window (shipped) and for the next few weeks (upcoming), plus listRecentSlackLaunchPosts and listRecentNotionLaunchPages.
 2. For each launch that matters to customers, read the Slack thread and the Notion brief/PRD. Use searchSlack for field reactions or positioning if useful.
 3. Merge duplicates (the same launch often appears in Slack and Notion under slightly different names).
 4. Drop internal tooling, refactors, and minor bug fixes unless a customer would notice.
 5. Rank by sales impact: new things a rep can open a conversation with > upgrades to existing products > small polish.
-6. Write the digest and a 3-5 question quiz. Quiz questions should be scenario-based ("A CISO asks how to stop functions calling unknown hosts. What do you pitch?"), with plausible distractors drawn from other real Vercel products.
+6. Put Tier 1-2 launches due in the next couple of weeks in "upcoming" as an internal heads-up.
+7. Write the digest and a 3-5 question quiz about the shipped launches only. Quiz questions should be scenario-based ("A CISO asks how to stop functions calling unknown hosts. What do you pitch?"), with plausible distractors drawn from other real Vercel products.
 ${SELLER_VOICE}`,
   tools: researchTools,
   output: Output.object({ schema: digestSchema }),

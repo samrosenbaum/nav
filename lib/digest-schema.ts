@@ -52,7 +52,21 @@ export const quizQuestionSchema = z.object({
 export const digestSchema = z.object({
   headline: z.string().describe("One punchy line summarizing the week, e.g. 'Security week: perimeters, egress firewall, and SSO for previews'"),
   tldr: z.array(z.string()).max(5).describe("3-5 bullets a rep can skim in 20 seconds"),
-  launches: z.array(launchSchema).describe("Most sales-relevant first. Skip purely internal tooling changes."),
+  launches: z.array(launchSchema).describe("Shipped in the lookback window. Most sales-relevant first. Skip purely internal tooling changes."),
+  upcoming: z
+    .array(
+      z.object({
+        name: z.string(),
+        expectedDate: z.string().describe("As on the Launch Calendar, with its confidence, e.g. 'Dec 22 (exact)' or 'mid-Jan (±1 wk)'"),
+        stage: z.string().describe("Launch Phase, e.g. 'Public Beta'"),
+        tier: z.string().describe("Tier 1/2/3"),
+        oneLiner: z.string().describe("What it is in plain English"),
+        whyReps: z.string().describe("Which deals/prospects to keep it in mind for"),
+        url: z.string(),
+      }),
+    )
+    .max(6)
+    .describe("Tier 1-2 launches coming soon. INTERNAL heads-up only, never to be pitched as available."),
   quiz: z.array(quizQuestionSchema).min(3).max(5),
 });
 

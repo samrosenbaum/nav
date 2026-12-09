@@ -25,11 +25,19 @@ export const config = {
     recipientUserIds: list(process.env.SALES_REP_USER_IDS),
     /** Optional channel that also gets the digest (e.g. #sales-enablement). */
     digestChannelId: process.env.NAV_DIGEST_CHANNEL_ID,
+    /** Where swag redemptions are posted for fulfillment. */
+    swagFulfillmentChannelId: process.env.NAV_SWAG_CHANNEL_ID,
+    /** Can run /nav grant. */
+    adminUserIds: list(process.env.NAV_ADMIN_USER_IDS),
   },
 
   notion: {
     /** Notion data source IDs for launch trackers / PRDs / release notes databases. */
     dataSourceIds: list(process.env.NOTION_LAUNCH_DATA_SOURCE_IDS),
+    /** The company Launch Calendar ("Launches") data source. Queried by Launch Date. */
+    launchCalendarDataSourceId: process.env.NOTION_LAUNCH_CALENDAR_DATA_SOURCE_ID,
+    /** Days ahead to include as "coming soon" (internal heads-up only). */
+    upcomingDays: Number(process.env.NAV_UPCOMING_DAYS ?? 14),
   },
 };
 

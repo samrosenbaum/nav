@@ -77,6 +77,40 @@ export async function listRecentLaunchPages(opts: { days?: number; query?: strin
   return pages;
 }
 
+/**
+ * Vercel's company Launch Calendar ("Launches" database). Returns launches whose
+ * Launch Date falls in [from, to], with the fields sellers care about:
+ * Launch Phase, Tier, Shipped, Plans, Rollout Gate, User Problem, Changelog/Blog links.
+ */
+export async function listLaunchCalendar(opts: { from: string; to: string }) {
+  const data_source_id = config.notion.launchCalendarDataSourceId;
+  if (!data_source_id) return { error: "NOTION_LAUNCH_CALENDAR_DATA_SOURCE_ID is not set." };
+  const pages: PageSummary[] = [];
+  let cursor: string | undefined;
+  do {
+    const res = await notion.dataSources.query({
+      data_source_id,
+      filter: {
+        and: [
+          { property: "Launch Date", date: { on_or_after: opts.from } },
+          { property: "Launch Date", date: { on_or_before: opts.to } },
+        ],
+      },
+      sorts: [{ property: "Launch Date", direction: "ascending" }],
+      page_size: 100,
+      start_cursor: cursor,
+    });
+    for (const r of res.results) {
+      if (!isFullPage(r)) continue;
+      const s = summarizeProperties(r.properties);
+      if (s.properties["Tier"] === "Internal" || s.properties["Launch Phase"] === "Dogfood / Vercel Internal") continue;
+      pages.push({ id: r.id, url: r.url, lastEdited: r.last_edited_time, ...s });
+    }
+    cursor = res.has_more ? (res.next_cursor ?? undefined) : undefined;
+  } while (cursor && pages.length < 300);
+  return pages;
+}
+
 /** Full page body as markdown (PRDs, launch briefs, FAQ docs). */
 export async function readPage(opts: { pageId: string }) {
   const res = await notion.pages.retrieveMarkdown({ page_id: opts.pageId });

@@ -1,11 +1,11 @@
 # NAV: New At Vercel
 
-A weekly launch-enablement agent for Vercel sales. Every Friday, NAV scans Vercel's Slack launch channels and Notion launch trackers and works out what shipped that week. On Monday morning it DMs each rep a briefing they can use with a prospect that day. It covers what each launch is in plain English, why a customer cares, a talk track, discovery questions, objections, and what *not* to say. A quiz with points, streaks and a leaderboard comes with it.
+A weekly launch-enablement agent for Vercel sales. Every Friday, NAV scans Vercel's Slack launch channels and Notion launch trackers and works out what shipped that week. On Monday morning it DMs each rep a briefing they can use with a prospect that day. It covers what each launch is in plain English, why a customer cares, a talk track, discovery questions, objections, and what *not* to say. It's built like Duolingo: a weekly quiz keeps your 🔥 streak alive, and the points you earn buy real Vercel swag.
 
 ```
   Fri 22:00 UTC ─► /api/cron/scan-launches ──► digestAgent (AI SDK ToolLoopAgent, AI Gateway)
-                                │  tools: listRecentSlackLaunchPosts, readSlackThread,
-                                │         searchSlack, listRecentNotionLaunchPages, readNotionPage
+                                │  tools: listLaunchCalendar (Notion "Launches" DB), listRecentSlackLaunchPosts,
+                                │         readSlackThread, searchSlack, listRecentNotionLaunchPages, readNotionPage
                                 ▼
                      structured Digest (zod) ──► Redis (digest, covered launches)
                                                           │
@@ -13,7 +13,8 @@ A weekly launch-enablement agent for Vercel sales. Every Friday, NAV scans Verce
                                 ▼
                  Chat SDK → Slack DMs to @sales group (+ optional #channel)
                                 ▼
- /api/webhooks/slack ◄── quiz buttons · "Objections & gotchas" · /nav · DMs/@mentions (Q&A agent)
+ /api/webhooks/slack ◄── quiz · streaks · swag store · "Objections & gotchas" · /nav · DM Q&A agent
+  Thu 17:00 UTC ─► /api/cron/streak-reminder  ("🔥 your 3-week streak is on the line")
 ```
 
 ## What a rep gets
@@ -28,13 +29,36 @@ A weekly launch-enablement agent for Vercel sales. Every Friday, NAV scans Verce
    - Who cares (personas) and availability
    - Source links
    - An **Objections & gotchas** button that reveals objection handling, the competitive angle (only when a source backs it), 🚫 *don't say*, and who to ask internally
-3. **Weekly quiz**: scenario-based multiple choice ("A CISO asks how to stop functions calling unknown hosts…"). Points per answer, a bonus for a perfect week, a streak, and weekly and all-time leaderboards.
-4. **Ask NAV anything**: DM the bot or @mention it, e.g. "how do I pitch perimeters to a fintech?". The Q&A agent answers from this week's digest and can pull more from Slack and Notion.
+3. **👀 Coming soon**: Tier 1–2 launches due in the next two weeks, marked as an internal heads-up that reps must not pitch yet.
+4. **Weekly quiz**: scenario-based multiple choice, e.g. "A CISO asks how to stop functions calling unknown hosts…".
+5. **Ask NAV anything**: DM the bot or @mention it, e.g. "how do I pitch perimeters to a fintech?". The Q&A agent answers from this week's digest and can pull more from Slack and Notion.
 
 Guardrails written into the prompt and schema:
 - Every launch is tagged `publicStatus`. Cards for unannounced work show a "⚠️ Not public yet" banner.
 - The agent may not invent customers, metrics, pricing or competitor claims.
 - Every launch must cite the sources it used.
+
+## The game (Duolingo for launches)
+
+| Mechanic | How it works |
+|---|---|
+| 🔥 **Weekly streak** | Finish each week's quiz to grow your streak. A week is missed if you don't finish its quiz before the next one. |
+| ⚡ **Streak boost** | The weekly bonus is multiplied by 1.1× per streak week, up to 2× |
+| 💰 **Points** | 10 per correct answer and 2 per wrong one (for showing up). The weekly bonus is 10 for finishing, +20 for a perfect week, +10 for finishing within 24h of the Monday send, then × the streak boost. |
+| 🏅 **Badges** | First Quiz, Sharpshooter (perfect week), Early Bird, and streak milestones at 4, 8, 12, 26 and 52 weeks. Milestones also give +50 to +500 bonus points. |
+| 🧊 **Streak Freeze** | Costs 50 pts and you can hold 2. One is used automatically for each week you miss. |
+| 🛍 **Swag store** | Spend points on stickers, socks, a tee, a bottle or a hoodie (`lib/swag.ts`). Redemptions are posted to `NAV_SWAG_CHANNEL_ID` so enablement can ship them. NAV never collects addresses. |
+| 🏆 **Leaderboards** | Weekly and all-time, ranked by lifetime XP. Spending points never lowers XP. |
+| ⏰ **Thursday nudge** | Reps who haven't finished the quiz get "your streak is on the line". |
+| 🛠 **Admin** | `/nav grant @user 100` for contests, demos or manager shout-outs (`NAV_ADMIN_USER_IDS`) |
+
+Slash commands: `/nav latest`, `/nav quiz`, `/nav me`, `/nav store`, `/nav leaderboard`, or `/nav <question>`.
+
+The game logic is in `lib/game.ts` and covered by `tests/game.test.ts`: streaks, freezes, milestones, double-click races and overspending. Run it with:
+
+```bash
+REDIS_URL=redis://localhost:6379 npm test
+```
 
 ## Project layout
 
@@ -47,7 +71,11 @@ Guardrails written into the prompt and schema:
 | `lib/digest.ts` | Runs the agent, de-dupes against launches covered in past weeks, stores the digest |
 | `lib/bot.ts` | Chat SDK Slack bot: delivery, quiz flow, deep dives, `/nav`, DM and @mention Q&A |
 | `lib/cards.tsx` | Slack cards (Chat SDK JSX → Block Kit). Call them as functions, e.g. `LaunchCard({...})` |
-| `lib/store.ts` | Redis: digests, quiz answers, points, streaks, leaderboards |
+| `lib/store.ts` | Redis: digests, sent markers, covered launches |
+| `lib/game.ts` | Points, streaks, freezes, badges, leaderboards, atomic redemptions |
+| `lib/swag.ts` | Swag catalog and prices. **Edit this to change the store.** |
+| `app/api/cron/streak-reminder` | Thursday cron: nudge reps whose quiz isn't done (`?to=U123` for testing) |
+| `scripts/load-digest.ts` | Store a reviewed or edited digest JSON as this week's digest |
 | `app/api/cron/scan-launches` | Friday cron: research and store the digest (`?dryRun=1` returns JSON without storing) |
 | `app/api/cron/send-digest` | Monday cron: DM the stored digest to reps (`?to=U123` tests on one person, `?force=1` re-sends) |
 | `app/api/webhooks/slack` | Slack events, interactivity and slash command |
@@ -58,11 +86,11 @@ Guardrails written into the prompt and schema:
 
 1. **Deploy** to Vercel. Add **Redis** from the Marketplace, which sets `REDIS_URL`. AI Gateway authenticates through OIDC on Vercel. Locally, set `AI_GATEWAY_API_KEY`.
 2. **Slack app**: create it from `slack-manifest.yaml` with your deployment URL, then install it.
-   - Invite `@NAV` to each launch channel, e.g. `#launches`, `#changelog`, `#ship` and the product-announcement channels.
+   - Invite `@NAV` to each launch channel. `#launch-calendar-updates` matters most, plus `#vercel-changelog` and `#vercel-ship`. Channel IDs are in `.env.example`.
    - Set `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_SOURCE_CHANNEL_IDS`, and `SALES_USERGROUP_ID` and/or `SALES_REP_USER_IDS`.
    - Optional: `SLACK_USER_TOKEN` with `search:read` turns on workspace-wide search.
-3. **Notion**: create an internal integration and share the launch calendar, PRD and release-notes databases with it. Then set `NOTION_TOKEN` and `NOTION_LAUNCH_DATA_SOURCE_IDS`.
-4. Set `CRON_SECRET`. All variables are listed in `.env.example`.
+3. **Notion**: create an internal integration and share the **Launch Calendar → Launches** database with it. Then set `NOTION_TOKEN`. `NOTION_LAUNCH_CALENDAR_DATA_SOURCE_ID` is pre-filled in `.env.example`.
+4. Set `CRON_SECRET`, `NAV_SWAG_CHANNEL_ID` and `NAV_ADMIN_USER_IDS`. All variables are listed in `.env.example`.
 5. **Test before turning it on for the team:**
    ```bash
    npm run preview-digest   # local: prints the digest JSON, stores and sends nothing
@@ -83,7 +111,9 @@ The model is set by `NAV_MODEL`, default `anthropic/claude-opus-5.5` through AI 
 
 - **Pitch practice**: NAV plays a skeptical prospect persona (e.g. a CISO) and grades the rep's pitch for a launch against the value props.
 - **Monthly champion**: post the all-time leaderboard to `#sales` on the first Monday of each month and tag managers.
-- **Badges**: "Security Specialist" after 5 correct security answers, "Perfect Month", and so on. Store them next to the streaks in `lib/store.ts`.
+- **Daily bite**: one question a day from Tuesday to Thursday, for a true Duolingo-style daily streak.
+- **Leagues**: bronze, silver and gold weekly leagues with promotion and relegation, like Duolingo.
+- **Category badges**: "Security Specialist" after 5 correct security answers, "Perfect Month", and so on.
 - **Manager view**: show quiz completion by team in `app/page.tsx`, so enablement can see who is falling behind.
 - **Deal tie-in**: link launches to open opportunities in the CRM ("3 of your accounts use AWS NAT gateways, so pitch the egress firewall").
-- **Reminder nudge**: a Thursday cron that DMs reps who haven't taken the quiz yet.
+- **Review before send**: Friday's scan sends a preview to enablement, and Monday's send waits for an "Approve" click.

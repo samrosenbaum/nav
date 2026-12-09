@@ -9,7 +9,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "preview-digest": "tsx --env-file=.env.local scripts/preview-digest.ts"
+    "preview-digest": "tsx --env-file=.env.local scripts/preview-digest.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "load-digest": "tsx --env-file=.env.local scripts/load-digest.ts"
   },
   "dependencies": {
     "@chat-adapter/slack": "^4.47.0",
