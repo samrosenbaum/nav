@@ -7,7 +7,7 @@
 import { Actions, Button, Card, CardText, Divider, Field, Fields, LinkButton } from "chat";
 import type { Launch, QuizQuestion, StoredDigest } from "./digest-schema";
 import type { Completion, Profile } from "./game";
-import { streakMultiplier } from "./game";
+import { streakMultiplier } from "./game-rules";
 import { MAX_FREEZES, SWAG, type SwagItem } from "./swag";
 
 const flame = (streak: number) => (streak > 0 ? `🔥 ${streak}-week streak` : "🌱 No streak yet");

@@ -25,8 +25,16 @@ import { config, weekId } from "./config";
 
 export const bot = new Chat({
   userName: "nav",
-  adapters: { slack: createSlackAdapter() },
-  state: createRedisState(), // reads REDIS_URL
+  adapters: {
+    // Explicit values so the app builds and /demo deploys without Slack configured.
+    // An unset signing secret becomes a random value, so every Slack request is rejected.
+    slack: createSlackAdapter({
+      botToken: process.env.SLACK_BOT_TOKEN ?? "",
+      signingSecret: process.env.SLACK_SIGNING_SECRET ?? crypto.randomUUID(),
+    }),
+  },
+  // Connects lazily on first use; the fallback URL only lets the app build without Redis (/demo needs none).
+  state: createRedisState({ url: process.env.REDIS_URL ?? "redis://localhost:6379" }),
 });
 
 type Postable = Pick<Thread, "post">;
