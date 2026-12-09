@@ -29,6 +29,10 @@ V can only write to repos in Vercel GitHub orgs (e.g. `vercel-internal-playgroun
 
 The digest includes account identifiers and deal details, so turn on **Vercel Authentication** under the project's Deployment Protection settings before sharing the URL.
 
+## Demo mode (`/demo`)
+
+`/demo` runs the whole game with no Slack, Redis or API keys: progress is saved in the browser's localStorage, and "Reset demo" starts over. The content is the ships from V's Nov 28 – Dec 5 test run, limited to public changelog facts; field notes are labeled examples. The real app (`/`) shows V's full digest and should sit behind Vercel Authentication.
+
 ## Fast path: paste or POST launch data
 
 If the V agent already pulls launches, skip the Slack and Notion research and just send NAV the agent's output:
